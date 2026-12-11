@@ -1,0 +1,51 @@
+FALA DA DEMONSTRACAO AO VIVO (Caio, 7:20-9:00, ~1min40)
+Formato: [AO VIVO] = o que digitar/fazer; (APONTAR) = onde apontar; "aspas" = o que falar.
+
+--- ENTRADA (slide 10, ~5s) ---
+"Agora vou mostrar isso funcionando ao vivo, no terminal."
+[AO VIVO] trocar para o terminal (tmux, dois paineis). clear
+
+--- PASSO 1: FLUXO HTTP (~40s) ---
+"Primeiro, o fluxo que o Davi explicou, acontecendo de verdade agora."
+[AO VIVO] dig +short example.com
+(APONTAR o IP) "Etapa 1: o DNS devolveu o endereco do servidor."
+[AO VIVO] curl -v http://example.com
+(APONTAR "Connected to... port 80") "Etapa 2: conexao TCP na porta 80."
+(APONTAR linhas com >) "As linhas com seta para a direita sao a requisicao: GET, Host e User-Agent."
+(APONTAR linhas com <) "As linhas com seta para a esquerda sao a resposta: HTTP 1.1 200 OK, o Content-Type, e embaixo vem o HTML."
+[AO VIVO] clear
+
+--- PASSO 2: HTTPS, TLS E PORTA 443 (~25s) ---
+"Agora a mesma conversa vai pela porta 443, dentro do TLS."
+[AO VIVO] curl -vI https://example.com
+(APONTAR "port 443") "Porta 443."
+(APONTAR TLSv1.3) "Versao do TLS: 1.3."
+(APONTAR subject e issuer) "O certificado: para qual dominio e quem emitiu."
+(APONTAR ALPN: h2) "E aqui o servidor aceitou HTTP/2."
+[AO VIVO] curl -sI --http3 https://cloudflare.com | head -1
+"E esse e o HTTP/3, que roda sobre UDP. Entao o HTTP usa TCP e UDP, dependendo da versao."
+[AO VIVO] clear
+(Se faltar tempo, cortar o --http3 e o ss.)
+
+--- PASSO 3: HTTP x HTTPS NA REDE (~35s) ---
+"Agora o que acontece com uma senha. Terminal da esquerda: vou capturar o trafego da porta 80 e filtrar a palavra senha."
+[AO VIVO, terminal 1] sudo tcpdump -i any -A -n -l 'tcp port 80' | grep --line-buffered senha
+"Terminal da direita: um login com senha ficticia, em HTTP."
+[AO VIVO, terminal 2] curl -d "usuario=aluno&senha=123456" http://httpbin.org/post
+(APONTAR terminal 1: usuario=aluno&senha=123456) "Olha: a senha passou legivel. Qualquer pessoa na mesma rede veria isso."
+[AO VIVO] Ctrl+C no terminal 1
+"Agora a mesma coisa, mas em HTTPS, porta 443."
+[AO VIVO, terminal 1] sudo tcpdump -i any -A -n -l 'tcp port 443' | grep --line-buffered senha
+[AO VIVO, terminal 2] curl -d "usuario=aluno&senha=123456" https://httpbin.org/post
+(APONTAR terminal 1 vazio) "Nada apareceu. O conteudo esta cifrado."
+[AO VIVO] Ctrl+C, depois: sudo tcpdump -i any -A -n -l 'tcp port 443'   (2-3 segundos, so lixo)
+"Para provar que a captura funciona: sem o filtro, so aparecem caracteres embaralhados."
+[AO VIVO] Ctrl+C
+
+--- FECHAMENTO (passa para a Ana) ---
+"Em HTTP, a senha passa legivel pela rede. Em HTTPS, a mesma requisicao nao mostra nada. A Ana vai explicar por que isso importa."
+
+--- SE ALGO DER ERRADO ---
+Site fora do ar: "Esse site de teste saiu do ar, vou usar um servidor local." Plano B no demo.txt.
+Comando travou: Ctrl+C, clear, seguir para o proximo passo.
+Tempo apertando: cortar ss e --http3.

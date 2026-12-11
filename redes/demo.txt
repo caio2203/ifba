@@ -1,0 +1,29 @@
+DEMO AO VIVO (Caio, 7:20-9:00). Dois terminais lado a lado (tmux). Rodar `sudo -v` e `clear` antes.
+
+--- Passo 1: fluxo HTTP (Questao 2) ~40s ---
+dig +short example.com
+curl -v http://example.com
+
+--- Passo 2: HTTPS, TLS, porta 443 (Questao 3) ~25s ---
+curl -vI https://example.com
+# apontar: "port 443", TLSv1.3, issuer, ALPN: h2
+curl -sI --http3 https://cloudflare.com | head -1     # HTTP/3 sobre UDP (curl daqui suporta)
+
+--- Passo 3: HTTP x HTTPS na rede (Questao 4) ~35s ---
+# Terminal 1:
+sudo tcpdump -i any -A -n -l 'tcp port 80' | grep --line-buffered senha
+# Terminal 2:
+curl -d "usuario=aluno&senha=123456" http://httpbin.org/post
+# Ctrl+C no terminal 1, repetir com HTTPS:
+sudo tcpdump -i any -A -n -l 'tcp port 443' | grep --line-buffered senha
+curl -d "usuario=aluno&senha=123456" https://httpbin.org/post
+# prova de que a captura funciona: tcpdump porta 443 sem grep por 2-3s (so lixo)
+
+--- Plano B (sem internet / site fora do ar) ---
+# Terminal 0: python3 -m http.server 8080
+# Terminal 1: sudo tcpdump -i lo -A -n -l 'tcp port 8080' | grep --line-buffered senha
+# Terminal 2: curl "http://localhost:8080/?usuario=aluno&senha=123456"
+
+--- Extra se sobrar tempo ---
+curl -sI https://github.com | grep -i strict-transport     # HSTS
+ss -tn state established '( dport = :443 )'                # porta efemera -> 443
