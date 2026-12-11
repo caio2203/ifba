@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "ES2018",
+    "lib": ["ES2018", "DOM"],
+    "rootDir": "ts",
+    "outDir": "js",
+    "strict": true,
+    "types": ["jquery"],
+    "newLine": "lf"
+  },
+  "include": ["ts/*.ts"]
+}

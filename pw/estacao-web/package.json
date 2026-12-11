@@ -1,0 +1,13 @@
+{
+  "name": "painel-estacao-meteorologica",
+  "version": "1.0.0",
+  "description": "Front-end da estação meteorológica - PW1",
+  "scripts": {
+    "build": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/jquery": "^4.0.1",
+    "typescript": "^7.0.2"
+  },
+  "private": true
+}

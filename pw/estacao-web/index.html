@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel da Estação Meteorológica</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- =========================================================
+     TELA DE LOGIN (comando aut)
+     ========================================================= -->
+<main id="tela-login" class="tela-login d-none">
+  <div class="cartao-login">
+    <div class="marca">
+      <div class="marca-sobre">Estação meteorológica</div>
+      <h1 class="marca-titulo">Painel da Estação</h1>
+    </div>
+    <form id="form-login" novalidate>
+      <div class="mb-3">
+        <label for="login-url" class="form-label">Endereço da estação</label>
+        <input id="login-url" class="form-control" type="url" value="http://localhost:8080" required>
+      </div>
+      <div class="mb-3">
+        <label for="login-usuario" class="form-label">Usuário</label>
+        <input id="login-usuario" class="form-control" maxlength="8" autocomplete="username" required>
+      </div>
+      <div class="mb-3">
+        <label for="login-senha" class="form-label">Senha</label>
+        <input id="login-senha" class="form-control" type="password" maxlength="8" autocomplete="current-password" required>
+      </div>
+      <div id="login-erro" class="alert alert-danger py-2 d-none" role="alert"></div>
+      <button id="btn-entrar" class="btn btn-destaque w-100" type="submit">Entrar</button>
+    </form>
+    <p class="texto-mini mt-3 mb-0">O simulador precisa estar em execução (<code>java EstacaoMeteorologicaServer</code>).</p>
+  </div>
+</main>
+
+<!-- =========================================================
+     APLICAÇÃO
+     ========================================================= -->
+<div id="app" class="d-none">
+
+  <!-- barra lateral -->
+  <aside class="lateral" aria-label="Menu principal">
+    <div class="marca">
+      <div class="marca-sobre">Estação meteorológica</div>
+      <div class="marca-titulo">Painel da Estação</div>
+    </div>
+
+    <nav class="menu">
+      <a href="#" data-pagina="painel">Painel</a>
+      <a href="#" data-pagina="historico">Séries históricas</a>
+      <a href="#" data-pagina="admin">Administração</a>
+    </nav>
+
+    <div class="rotulo-lateral">Sensores</div>
+    <ul id="lista-sensores" class="lista-sensores"></ul>
+
+    <div class="rodape-lateral">
+      <div>Conectado como <strong id="usuario-logado"></strong></div>
+      <div class="texto-mini" id="url-estacao"></div>
+      <button id="btn-sair" class="btn btn-sm btn-sair mt-2" type="button">Sair (exit)</button>
+    </div>
+  </aside>
+
+  <!-- conteúdo -->
+  <main class="conteudo">
+    <header class="barra-titulo">
+      <button id="btn-menu" class="btn btn-sm btn-contorno d-lg-none" type="button" aria-label="Abrir menu">☰ Menu</button>
+      <div class="me-auto">
+        <h1 id="nome-estacao" class="titulo-pagina"></h1>
+        <div id="data-atual" class="subtitulo"></div>
+      </div>
+      <div id="acoes-painel" class="d-flex flex-wrap gap-2">
+        <button id="btn-pausar" class="btn btn-sm btn-contorno" type="button">Pausar leituras</button>
+        <button id="btn-editar" class="btn btn-sm btn-contorno" type="button" aria-pressed="false">Editar blocos</button>
+        <button class="btn btn-sm btn-destaque" type="button" data-bs-toggle="modal" data-bs-target="#modal-bloco">+ Adicionar bloco</button>
+      </div>
+    </header>
+
+    <div id="alerta-conexao" class="alert alert-warning d-none" role="alert">
+      A estação não está respondendo. As leituras serão retomadas quando ela voltar.
+    </div>
+
+    <!-- ===== PAINEL ===== -->
+    <section id="pagina-painel" class="pagina">
+      <p class="dica-edicao">Modo de edição: arraste os blocos para reorganizar, use ← → para mover, o botão de largura para redimensionar e ✕ para remover.</p>
+      <div id="grade-blocos" class="row g-3"></div>
+    </section>
+
+    <!-- ===== SÉRIES HISTÓRICAS ===== -->
+    <section id="pagina-historico" class="pagina d-none">
+      <div class="row g-3">
+        <div class="col-12 col-xl-9">
+          <div class="bloco">
+            <div class="row g-2 align-items-end mb-2">
+              <div class="col-sm-4">
+                <label for="hist-s1" class="form-label rotulo">Série em barras</label>
+                <select id="hist-s1" class="form-select form-select-sm"></select>
+              </div>
+              <div class="col-sm-4">
+                <label for="hist-s2" class="form-label rotulo">Série sobreposta (linha)</label>
+                <select id="hist-s2" class="form-select form-select-sm"></select>
+              </div>
+              <div class="col-sm-2">
+                <label for="hist-pontos" class="form-label rotulo">Pontos</label>
+                <select id="hist-pontos" class="form-select form-select-sm">
+                  <option value="20">20</option><option value="40">40</option>
+                  <option value="60">60</option><option value="120">120</option>
+                </select>
+              </div>
+              <div class="col-sm-2 d-grid">
+                <button id="btn-csv" class="btn btn-sm btn-contorno" type="button">Exportar CSV</button>
+              </div>
+            </div>
+            <div id="hist-legenda" class="d-flex flex-wrap gap-3 mb-1"></div>
+            <div id="hist-grafico"></div>
+          </div>
+        </div>
+        <div class="col-12 col-xl-3">
+          <div class="bloco h-100">
+            <div class="rotulo">Resumo da série em barras</div>
+            <div id="hist-resumo"></div>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="bloco">
+            <div class="rotulo">Últimas leituras da série em barras</div>
+            <div class="table-responsive">
+              <table id="tabela-historico" class="table table-sm tabela">
+                <thead><tr><th>Hora</th><th>Sensor</th><th>Resposta da estação</th><th>Valor convertido</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ADMINISTRAÇÃO ===== -->
+    <section id="pagina-admin" class="pagina d-none">
+      <ul class="nav nav-tabs abas" role="tablist">
+        <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#aba-sensores" type="button" role="tab">Sensores</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#aba-rede" type="button" role="tab">Rede e relógio</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#aba-conta" type="button" role="tab">Conta e estação</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#aba-log" type="button" role="tab">Log de comandos</button></li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- sensores -->
+        <div id="aba-sensores" class="tab-pane fade show active" role="tabpanel">
+          <form id="form-sensores" class="bloco">
+            <p class="texto-suave">As três primeiras colunas são enviadas à estação com o comando <code>set</code>
+              (<code>aXEnable</code>, <code>aXtype</code>, <code>aXfreq</code>). A coluna “Grandeza no painel” só
+              define como o valor bruto é convertido e exibido aqui.</p>
+            <div class="table-responsive">
+              <table id="tabela-sensores" class="table table-sm align-middle tabela">
+                <thead><tr><th>Sensor</th><th>Habilitado</th><th>Tipo na estação</th><th>Frequência (min)</th><th>Grandeza no painel</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <button class="btn btn-destaque" type="submit">Enviar alterações à estação</button>
+            <div id="resultado-sensores" class="mt-3"></div>
+          </form>
+        </div>
+
+        <!-- rede -->
+        <div id="aba-rede" class="tab-pane fade" role="tabpanel">
+          <form id="form-rede" class="bloco" novalidate>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="cfg-addr" class="form-label">Endereço na rede LoRa (<code>addr</code>)</label>
+                <input id="cfg-addr" class="form-control" placeholder="0x01">
+                <div class="form-text">Hexadecimal de 8 bits, ex.: 0xFF.</div>
+              </div>
+              <div class="col-md-6">
+                <label for="cfg-ntpserver" class="form-label">Servidor de tempo (<code>ntpserver</code>)</label>
+                <input id="cfg-ntpserver" class="form-control" placeholder="0x10">
+                <div class="form-text">Endereço LoRa do servidor NTP, hexadecimal de 8 bits.</div>
+              </div>
+              <div class="col-md-6">
+                <label for="cfg-ntptime" class="form-label">Intervalo de atualização do relógio (<code>ntptime</code>, min)</label>
+                <input id="cfg-ntptime" class="form-control" type="number" min="1">
+              </div>
+              <div class="col-md-6 d-flex align-items-end">
+                <div class="form-check form-switch mb-2">
+                  <input id="cfg-ntpenable" class="form-check-input" type="checkbox" role="switch">
+                  <label for="cfg-ntpenable" class="form-check-label">Atualizar relógio UTC por NTP (<code>ntpenable</code>)</label>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-destaque mt-3" type="submit">Enviar à estação</button>
+            <div id="resultado-rede" class="mt-3"></div>
+          </form>
+        </div>
+
+        <!-- conta -->
+        <div id="aba-conta" class="tab-pane fade" role="tabpanel">
+          <div class="row g-3">
+            <div class="col-lg-6">
+              <form id="form-senha" class="bloco h-100" novalidate>
+                <div class="rotulo">Alterar senha</div>
+                <p class="texto-suave">Usuário: <strong id="conta-usuario"></strong>. Tela demonstrativa: o protocolo não
+                  possui comando de troca de senha e não há persistência.</p>
+                <div class="mb-2"><label for="senha-atual" class="form-label">Senha atual</label>
+                  <input id="senha-atual" class="form-control" type="password" autocomplete="current-password"></div>
+                <div class="mb-2"><label for="senha-nova" class="form-label">Nova senha</label>
+                  <input id="senha-nova" class="form-control" type="password" maxlength="8" autocomplete="new-password"></div>
+                <div class="mb-3"><label for="senha-confirma" class="form-label">Confirmar nova senha</label>
+                  <input id="senha-confirma" class="form-control" type="password" maxlength="8" autocomplete="new-password"></div>
+                <button class="btn btn-destaque" type="submit">Alterar senha</button>
+                <div id="resultado-senha" class="mt-3"></div>
+              </form>
+            </div>
+            <div class="col-lg-6">
+              <form id="form-estacao" class="bloco h-100" novalidate>
+                <div class="rotulo">Dados da estação e do painel</div>
+                <div class="mb-2"><label for="pref-nome" class="form-label">Nome / local</label>
+                  <input id="pref-nome" class="form-control"></div>
+                <div class="row g-2 mb-2">
+                  <div class="col"><label for="pref-lat" class="form-label">Latitude</label><input id="pref-lat" class="form-control"></div>
+                  <div class="col"><label for="pref-lng" class="form-label">Longitude</label><input id="pref-lng" class="form-control"></div>
+                </div>
+                <div class="mb-3"><label for="pref-intervalo" class="form-label">Intervalo de consulta do painel (s)</label>
+                  <input id="pref-intervalo" class="form-control" type="number" min="1"></div>
+                <div class="d-flex flex-wrap gap-2">
+                  <button class="btn btn-destaque" type="submit">Salvar</button>
+                  <button id="btn-restaurar-layout" class="btn btn-contorno" type="button">Restaurar painel padrão</button>
+                </div>
+                <div id="resultado-estacao" class="mt-3"></div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- log -->
+        <div id="aba-log" class="tab-pane fade" role="tabpanel">
+          <div class="bloco">
+            <div class="d-flex align-items-center mb-2">
+              <div class="rotulo mb-0 me-auto">Comandos enviados (aut, set, exit)</div>
+              <button id="btn-limpar-log" class="btn btn-sm btn-contorno" type="button">Limpar</button>
+            </div>
+            <div class="table-responsive">
+              <table id="tabela-log" class="table table-sm tabela">
+                <thead><tr><th>Hora</th><th>Comando</th><th>Resposta</th><th>Significado</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- modal: adicionar bloco -->
+<div id="modal-bloco" class="modal fade" tabindex="-1" aria-labelledby="titulo-modal-bloco" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form id="form-novo-bloco" class="modal-content">
+      <div class="modal-header">
+        <h2 id="titulo-modal-bloco" class="modal-title fs-5">Adicionar bloco</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-2">
+          <label for="novo-tipo" class="form-label">Tipo de bloco</label>
+          <select id="novo-tipo" class="form-select"></select>
+          <div id="novo-descricao" class="form-text"></div>
+        </div>
+        <div id="novo-sensores" class="mt-3"></div>
+        <div>
+          <label for="novo-largura" class="form-label">Largura</label>
+          <select id="novo-largura" class="form-select">
+            <option value="3">1/4 da linha</option><option value="4">1/3 da linha</option>
+            <option value="6">1/2 da linha</option><option value="8">2/3 da linha</option>
+            <option value="12">Linha inteira</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-contorno" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-destaque">Adicionar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="area-toast" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+
+<script src="vendor/jquery.min.js"></script>
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<!-- JavaScript gerado a partir de ts/ com `npx tsc` (ordem importa) -->
+<script src="js/tipos.js"></script>
+<script src="js/api.js"></script>
+<script src="js/estado.js"></script>
+<script src="js/graficos.js"></script>
+<script src="js/blocos.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
